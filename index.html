@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Refueling Report Generator - WhatsApp</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon Lapangan -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        industrial: {
+                            950: '#090d16',
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            accent: '#f59e0b', // Amber industrial
+                            accentHover: '#d97706',
+                            wa: '#22c55e', // WhatsApp Green
+                            waHover: '#16a34a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-industrial-950 text-slate-100 font-sans antialiased min-h-screen pb-16 selection:bg-amber-500 selection:text-slate-950">
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transform -translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-emerald-600 text-white px-5 py-3 rounded-xl shadow-2xl border border-emerald-400/30 flex items-center gap-3 font-medium text-sm">
+            <i class="fa-solid fa-circle-check text-lg"></i>
+            <span id="toast-msg">Teks laporan berhasil disalin!</span>
+        </div>
+    </div>
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-industrial-900/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shadow-inner">
+                    <i class="fa-solid fa-gas-pump text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-white leading-tight">Refueling Report</h1>
+                    <p class="text-xs text-slate-400">Generator Laporan BBM WhatsApp</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="header-date-badge" class="hidden sm:inline-flex items-center px-3 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-mono text-amber-400">
+                    --
+                </span>
+                <button type="button" onclick="resetUnitFields(true)" title="Reset Input Unit" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition active:scale-95 text-xs font-medium flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span class="hidden sm:inline">Reset Form</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto px-4 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- KOLOM KIRI: FORM INPUT LAPANGAN -->
+        <section class="lg:col-span-7 space-y-4">
+            
+            <!-- Kartu 1: Informasi Shift & Fuel Truck -->
+            <div class="bg-industrial-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-3.5">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                        <i class="fa-solid fa-truck-droplet"></i> Info Fuel Truck & Shift
+                    </h2>
+                    <span class="text-[11px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-md">Tersimpan Otomatis</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <!-- Tanggal Pengisian -->
+                    <div>
+                        <label for="input-date" class="block text-xs font-medium text-slate-300 mb-1.5">Tanggal Pengisian</label>
+                        <input type="date" id="input-date" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                    </div>
+
+                    <!-- Unit Fuel Truck -->
+                    <div>
+                        <label for="input-ft" class="block text-xs font-medium text-slate-300 mb-1.5">Unit Fuel Truck</label>
+                        <input type="text" id="input-ft" list="ft-options" value="FT-03 5kl" placeholder="FT-03 5kl" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                        <datalist id="ft-options">
+                            <option value="FT-01 5kl">
+                            <option value="FT-02 5kl">
+                            <option value="FT-03 5kl">
+                            <option value="FT-04 5kl">
+                            <option value="FT-05 10kl">
+                        </datalist>
+                    </div>
+
+                    <!-- Shift -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">Shift Kerja</label>
+                        <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-700">
+                            <button type="button" id="btn-shift-1" onclick="setShift('1')" class="py-1.5 rounded-lg text-sm font-semibold transition bg-amber-500 text-slate-950 shadow">
+                                Shift-1
+                            </button>
+                            <button type="button" id="btn-shift-2" onclick="setShift('2')" class="py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white">
+                                Shift-2
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu 2: Detail Unit & HM -->
+            <div class="bg-industrial-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high"></i> Data Unit & Hour Meter (HM)
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <!-- Kode Unit -->
+                    <div>
+                        <label for="input-unit" class="block text-xs font-medium text-slate-300 mb-1.5">Kode Unit</label>
+                        <input type="text" id="input-unit" list="unit-presets" placeholder="Contoh: DT-070" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-3 text-base font-semibold uppercase text-white outline-none transition">
+                        <datalist id="unit-presets">
+                            <option value="DT-070">
+                            <option value="DT-071">
+                            <option value="DT-072">
+                            <option value="EX-201">
+                            <option value="EX-202">
+                            <option value="DZ-101">
+                            <option value="LV-01">
+                        </datalist>
+                    </div>
+
+                    <!-- Jam Pengisian -->
+                    <div>
+                        <label for="input-time" class="block text-xs font-medium text-slate-300 mb-1.5">Jam Pengisian</label>
+                        <div class="flex gap-2">
+                            <input type="time" id="input-time" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-base font-mono text-white outline-none transition">
+                            <button type="button" onclick="setCurrentTime()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-400 border border-slate-700 text-xs font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+                                <i class="fa-regular fa-clock"></i> Sekarang
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HM Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+                    <!-- HM Akhir (Utama sesuai laporan) -->
+                    <div>
+                        <label for="input-hm" class="block text-xs font-medium text-slate-300 mb-1.5">HM Saat Ini (Akhir)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="input-hm" placeholder="9442.8" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-base font-mono text-white outline-none transition">
+                    </div>
+
+                    <!-- HM Awal (Opsional untuk hitung otomatis) -->
+                    <div>
+                        <label for="input-hm-prev" class="block text-xs font-medium text-slate-400 mb-1.5">HM Awal <span class="text-[10px] text-slate-500">(Opsional)</span></label>
+                        <input type="number" step="0.1" inputmode="decimal" id="input-hm-prev" placeholder="9403.2" class="w-full bg-slate-950/70 border border-slate-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-base font-mono text-slate-200 outline-none transition">
+                    </div>
+
+                    <!-- Total HM -->
+                    <div>
+                        <label for="input-total-hm" class="block text-xs font-medium text-slate-300 mb-1.5 flex items-center justify-between">
+                            <span>Total HM</span>
+                            <span id="hm-auto-badge" class="hidden text-[10px] text-emerald-400 font-normal">Auto</span>
+                        </label>
+                        <input type="number" step="0.1" inputmode="decimal" id="input-total-hm" placeholder="39.6" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-base font-mono font-semibold text-amber-400 outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Lokasi Pengisian -->
+                <div>
+                    <label for="input-location" class="block text-xs font-medium text-slate-300 mb-1.5">Lokasih Pengisian</label>
+                    <input type="text" id="input-location" list="location-presets" placeholder="FS-40KL" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                    <datalist id="location-presets">
+                        <option value="FS-40KL">
+                        <option value="DTN 13">
+                        <option value="DTN 17">
+                        <option value="DTC 5">
+                        <option value="ETO">
+                        <option value="EFO">
+                        <option value="Disposal Oheo">
+                    </datalist>
+                    <!-- Quick Chips Lokasi -->
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <button type="button" onclick="setLocation('FS-40KL')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">FS-40KL</button>
+                        <button type="button" onclick="setLocation('DTN 13')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">DTN 13</button>
+                        <button type="button" onclick="setLocation('DTN 17')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">DTN 17</button>
+                        <button type="button" onclick="setLocation('DTC 5')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">DTC 5</button>
+                        <button type="button" onclick="setLocation('ETO')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">ETO</button>
+                        <button type="button" onclick="setLocation('EFO')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">EFO</button>
+                        <button type="button" onclick="setLocation('Disposal Oheo')" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700/80 transition">Disposal Oheo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kartu 3: Jumlah Liter & Totalisator -->
+            <div class="bg-industrial-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                    <i class="fa-solid fa-faucet-drip"></i> Volume BBM & Flowmeter (Totalisator)
+                </h2>
+
+                <!-- Jumlah Liter + Checkbox Full -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                    <div class="sm:col-span-7">
+                        <label for="input-liter" class="block text-xs font-medium text-slate-300 mb-1.5">Jumlah Liter</label>
+                        <div class="relative">
+                            <input type="number" step="any" inputmode="decimal" id="input-liter" placeholder="303" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl pl-3.5 pr-14 py-3 text-lg font-mono font-bold text-white outline-none transition">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">Liter</span>
+                        </div>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <label class="flex items-center justify-between w-full bg-slate-950 border border-slate-700 hover:border-slate-600 rounded-xl px-4 py-3 cursor-pointer select-none transition">
+                            <span class="text-sm font-medium text-slate-200">Status <span class="text-amber-400 font-mono">(full)</span></span>
+                            <input type="checkbox" id="input-full" checked class="w-5 h-5 rounded accent-amber-500 cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Totalisator Awal & Akhir -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                    <div>
+                        <label for="input-tot-awal" class="block text-xs font-medium text-slate-300 mb-1.5">Totalisator Awal</label>
+                        <input type="number" step="any" inputmode="decimal" id="input-tot-awal" placeholder="337650" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-3.5 py-3 text-base font-mono text-white outline-none transition">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="input-tot-akhir" class="text-xs font-medium text-slate-300">Totalisator Akhir</label>
+                            <button type="button" id="btn-recalc-tot" onclick="recalculateTotalisator(true)" class="text-[11px] text-amber-400 hover:underline flex items-center gap-1">
+                                <i class="fa-solid fa-calculator"></i> Hitung Otomatis
+                            </button>
+                        </div>
+                        <input type="number" step="any" inputmode="decimal" id="input-tot-akhir" placeholder="337953" class="w-full bg-slate-950 border border-emerald-500/40 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-3.5 py-3 text-base font-mono font-bold text-emerald-400 outline-none transition">
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- KOLOM KANAN: PREVIEW WHATSAPP, AKSI CEPAT & RIWAYAT -->
+        <section class="lg:col-span-5 space-y-5">
+            
+            <!-- Preview Teks WhatsApp -->
+            <div class="bg-industrial-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-emerald-400 text-lg"></i>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Preview Pesan WhatsApp</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-400 font-mono">Format Asli</span>
+                </div>
+
+                <!-- Simulasi Bubble Chat WhatsApp Dark Mode -->
+                <div class="bg-[#0b141a] border border-slate-800/90 rounded-2xl p-4 relative shadow-inner">
+                    <div class="bg-[#005c4b] text-[#e9edef] rounded-2xl rounded-tl-sm p-3.5 shadow-md relative">
+                        <pre id="preview-output" class="font-sans text-[14px] leading-[1.45] whitespace-pre-wrap break-words select-all"></pre>
+                        <div class="text-right mt-1">
+                            <span id="preview-bubble-time" class="text-[10px] text-emerald-200/70">12:00</span>
+                            <i class="fa-solid fa-check-double text-[10px] text-sky-300 ml-0.5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Utama (Besar & Mudah Ditekan di Lapangan) -->
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <button type="button" onclick="copyReportText()" class="col-span-1 py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-copy text-base"></i>
+                        <span>Salin Teks</span>
+                    </button>
+
+                    <button type="button" onclick="sendToWhatsApp()" class="col-span-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                        <span>Kirim WA</span>
+                    </button>
+                </div>
+
+                <!-- Tombol Simpan & Estafet Totalisator ke Unit Berikutnya -->
+                <button type="button" onclick="saveAndNextUnit()" class="w-full mt-3 py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] text-white border border-slate-600/80 font-semibold text-sm transition flex items-center justify-center gap-2 shadow">
+                    <i class="fa-solid fa-forward-step text-amber-400"></i>
+                    <span>Simpan & Tambah Unit Berikutnya</span>
+                </button>
+                <p class="text-[11px] text-slate-400 text-center mt-2">
+                    *Totalisator akhir otomatis menjadi totalisator awal berikutnya
+                </p>
+            </div>
+
+            <!-- Riwayat Pengisian Hari Ini (History Log) -->
+            <div class="bg-industrial-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-amber-400"></i> Riwayat Pengisian
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Total Keluar: <span id="history-total-liter" class="font-mono font-bold text-emerald-400">0</span> Liter (<span id="history-count">0</span> unit)
+                        </p>
+                    </div>
+                    <button type="button" id="btn-clear-history" onclick="clearAllHistory()" class="hidden text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 px-2.5 py-1.5 rounded-lg transition">
+                        Hapus Semua
+                    </button>
+                </div>
+
+                <!-- Daftar Riwayat -->
+                <div id="history-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                    <!-- Item dirender lewat JS -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Hidden textarea fallback untuk clipboard di iframe -->
+    <textarea id="clipboard-helper" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+
+    <script>
+        /**
+         * KONFIGURASI & STATE APLIKASI
+         */
+        const STORAGE_KEY_SETTINGS = 'refueling_app_settings_v1';
+        const STORAGE_KEY_HISTORY = 'refueling_app_history_v1';
+
+        const HARI_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+        let currentShift = '1';
+        let manualTotAkhirOverride = false;
+        let historyData = [];
+
+        // Elemen DOM
+        const elDate = document.getElementById('input-date');
+        const elFt = document.getElementById('input-ft');
+        const elUnit = document.getElementById('input-unit');
+        const elHm = document.getElementById('input-hm');
+        const elHmPrev = document.getElementById('input-hm-prev');
+        const elTotalHm = document.getElementById('input-total-hm');
+        const elLiter = document.getElementById('input-liter');
+        const elFull = document.getElementById('input-full');
+        const elTime = document.getElementById('input-time');
+        const elLocation = document.getElementById('input-location');
+        const elTotAwal = document.getElementById('input-tot-awal');
+        const elTotAkhir = document.getElementById('input-tot-akhir');
+        const elPreview = document.getElementById('preview-output');
+
+        /**
+         * INISIALISASI SAAT HALAMAN DIMUAT
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedState();
+            attachEventListeners();
+            updatePreview();
+            renderHistory();
+        });
+
+        /**
+         * MEMUAT DATA TERSIMPAN DARI LOCALSTORAGE
+         */
+        function loadSavedState() {
+            try {
+                // Set default tanggal & jam hari ini
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                const todayStr = `${yyyy}-${mm}-${dd}`;
+
+                const hh = String(now.getHours()).padStart(2, '0');
+                const min = String(now.getMinutes()).padStart(2, '0');
+                elTime.value = `${hh}:${min}`;
+
+                const savedRaw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                if (savedRaw) {
+                    const saved = JSON.parse(savedRaw);
+                    elDate.value = saved.date || todayStr;
+                    elFt.value = saved.ft || 'FT-03 5kl';
+                    setShift(saved.shift || '1', false);
+                    elLocation.value = saved.location || 'FS-40KL';
+                    if (saved.lastTotAkhir !== undefined && saved.lastTotAkhir !== '') {
+                        elTotAwal.value = saved.lastTotAkhir;
+                    }
+                } else {
+                    // Default awal sesuai contoh agar user langsung paham
+                    elDate.value = todayStr;
+                    elFt.value = 'FT-03 5kl';
+                    setShift('1', false);
+                    elLocation.value = 'FS-40KL';
+                }
+
+                // Muat riwayat pengisian
+                const histRaw = localStorage.getItem(STORAGE_KEY_HISTORY);
+                if (histRaw) {
+                    historyData = JSON.parse(histRaw);
+                }
+            } catch (e) {
+                console.error('Gagal memuat LocalStorage:', e);
+            }
+        }
+
+        /**
+         * MENYIMPAN PENGATURAN & TOTALISATOR TERAKHIR KE LOCALSTORAGE
+         */
+        function saveSettingsState() {
+            try {
+                const payload = {
+                    date: elDate.value,
+                    ft: elFt.value.trim(),
+                    shift: currentShift,
+                    location: elLocation.value.trim(),
+                    lastTotAkhir: elTotAwal.value
+                };
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(payload));
+            } catch (e) {
+                console.error('Gagal menyimpan pengaturan:', e);
+            }
+        }
+
+        /**
+         * EVENT LISTENERS REAL-TIME
+         */
+        function attachEventListeners() {
+            const generalInputs = [elDate, elFt, elUnit, elHm, elTotalHm, elFull, elTime, elLocation];
+            generalInputs.forEach(el => {
+                el.addEventListener('input', () => {
+                    saveSettingsState();
+                    updatePreview();
+                });
+            });
+
+            // Hitung otomatis Total HM jika HM Akhir dan HM Awal diisi
+            const calcHmHandler = () => {
+                const hmAkhir = parseFloat(elHm.value);
+                const hmAwal = parseFloat(elHmPrev.value);
+                const badge = document.getElementById('hm-auto-badge');
+                if (!isNaN(hmAkhir) && !isNaN(hmAwal)) {
+                    const diff = Math.max(0, hmAkhir - hmAwal);
+                    elTotalHm.value = Number.isInteger(diff) ? diff : diff.toFixed(1);
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+                updatePreview();
+            };
+            elHm.addEventListener('input', calcHmHandler);
+            elHmPrev.addEventListener('input', calcHmHandler);
+
+            // Hitung otomatis Totalisator Akhir = Totalisator Awal + Jumlah Liter
+            elLiter.addEventListener('input', () => {
+                if (!manualTotAkhirOverride) {
+                    recalculateTotalisator(false);
+                }
+                updatePreview();
+            });
+
+            elTotAwal.addEventListener('input', () => {
+                saveSettingsState();
+                if (!manualTotAkhirOverride) {
+                    recalculateTotalisator(false);
+                }
+                updatePreview();
+            });
+
+            // Jika user mengedit Totalisator Akhir secara manual
+            elTotAkhir.addEventListener('input', () => {
+                manualTotAkhirOverride = true;
+                updatePreview();
+            });
+        }
+
+        /**
+         * KALKULASI TOTALISATOR AKHIR
+         */
+        function recalculateTotalisator(forceResetOverride = false) {
+            if (forceResetOverride) {
+                manualTotAkhirOverride = false;
+            }
+            const awal = parseFloat(elTotAwal.value);
+            const liter = parseFloat(elLiter.value);
+
+            if (!isNaN(awal) && !isNaN(liter)) {
+                const hasil = awal + liter;
+                // Hindari floating point error (misal 303.1 + 0.2 = 303.30000000000007)
+                elTotAkhir.value = Math.round(hasil * 100) / 100;
+            } else if (!isNaN(awal) && elLiter.value === '') {
+                elTotAkhir.value = '';
+            }
+            updatePreview();
+        }
+
+        /**
+         * HELPER INPUT CEPAT (SHIFT, JAM SEKARANG, LOKASI)
+         */
+        function setShift(shiftVal, triggerUpdate = true) {
+            currentShift = shiftVal;
+            const btn1 = document.getElementById('btn-shift-1');
+            const btn2 = document.getElementById('btn-shift-2');
+
+            if (shiftVal === '1') {
+                btn1.className = 'py-1.5 rounded-lg text-sm font-semibold transition bg-amber-500 text-slate-950 shadow';
+                btn2.className = 'py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
+            } else {
+                btn2.className = 'py-1.5 rounded-lg text-sm font-semibold transition bg-amber-500 text-slate-950 shadow';
+                btn1.className = 'py-1.5 rounded-lg text-sm font-semibold transition text-slate-400 hover:text-white';
+            }
+
+            if (triggerUpdate) {
+                saveSettingsState();
+                updatePreview();
+            }
+        }
+
+        function setCurrentTime() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const min = String(now.getMinutes()).padStart(2, '0');
+            elTime.value = `${hh}:${min}`;
+            updatePreview();
+            showToast('Jam diperbarui ke waktu saat ini');
+        }
+
+        function setLocation(locName) {
+            elLocation.value = locName;
+            saveSettingsState();
+            updatePreview();
+        }
+
+        /**
+         * FORMAT TANGGAL KE [Hari3Huruf]-[DD-MM-YYYY]
+         * Contoh: Jum-04-12-2026
+         */
+        function formatIndonesianDateHeader(dateStr) {
+            if (!dateStr) return 'Jum-04-12-2026';
+            const parts = dateStr.split('-'); // [YYYY, MM, DD]
+            if (parts.length !== 3) return dateStr;
+
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+
+            const dateObj = new Date(year, month, day);
+            const hari = HARI_ID[dateObj.getDay()] || '';
+            const dd = String(day).padStart(2, '0');
+            const mm = String(month + 1).padStart(2, '0');
+
+            return `${hari}-${dd}-${mm}-${year}`;
+        }
+
+        /**
+         * GENERATE TEKS LAPORAN PERSIS SESUAI FORMAT GAMBAR
+         */
+        function generateReportText() {
+            const tanggalFormatted = formatIndonesianDateHeader(elDate.value);
+            const fuelTruck = elFt.value.trim() || 'FT-03 5kl';
+            const shift = currentShift || '1';
+            const kodeUnit = (elUnit.value.trim() || 'DT-070').toUpperCase();
+            const hm = elHm.value.trim() || '9442.8';
+            const totalHm = elTotalHm.value.trim() || '39.6';
+            const liter = elLiter.value.trim() || '303';
+            const fullTag = elFull.checked ? '(full)' : '';
+            const jam = elTime.value.trim() || '14:58';
+            const lokasi = elLocation.value.trim() || 'FS-40KL';
+            const totAwal = elTotAwal.value.trim() || '337650';
+            const totAkhir = elTotAkhir.value.trim() || '337953';
+
+            // Susunan baris dan spasi titik dua dibuat identik 100% dengan gambar referensi
+            const lines = [
+                `${tanggalFormatted}`,
+                `Refueling ${fuelTruck}`,
+                `Shift-${shift}`,
+                `• ${kodeUnit}`,
+                `• HM :${hm}`,
+                `• total HM :${totalHm}`,
+                `• jumlah Liter :${liter}${fullTag}`,
+                `• jam ${jam}`,
+                `• Lokasih : ${lokasi}`,
+                `• totalisator awal :${totAwal}`,
+                `• totalisator akhir :${totAkhir}`
+            ];
+
+            return lines.join('\n');
+        }
+
+        /**
+         * UPDATE TAMPILAN PREVIEW REAL-TIME
+         */
+        function updatePreview() {
+            const text = generateReportText();
+            elPreview.textContent = text;
+
+            // Update badge tanggal di header & jam bubble WA
+            document.getElementById('header-date-badge').textContent = formatIndonesianDateHeader(elDate.value);
+            document.getElementById('preview-bubble-time').textContent = elTime.value || '12:00';
+        }
+
+        /**
+         * COPY KE CLIPBOARD (KOMPATIBEL IFRAME & MOBILE)
+         */
+        function copyToClipboardFallback(text) {
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = text;
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function copyReportText(customText = null) {
+            const textToCopy = customText || generateReportText();
+            const success = copyToClipboardFallback(textToCopy);
+            if (success) {
+                showToast('Laporan berhasil disalin ke Clipboard!');
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    showToast('Laporan berhasil disalin ke Clipboard!');
+                });
+            }
+        }
+
+        /**
+         * KIRIM LANGSUNG KE WHATSAPP
+         */
+        function sendToWhatsApp(customText = null) {
+            const text = customText || generateReportText();
+            const encoded = encodeURIComponent(text);
+            const waUrl = `https://wa.me/?text=${encoded}`;
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        /**
+         * SIMPAN KE RIWAYAT & ESTAFET TOTALISATOR KE UNIT BERIKUTNYA
+         */
+        function saveAndNextUnit() {
+            const unitCode = (elUnit.value.trim() || 'DT-070').toUpperCase();
+            const literVal = parseFloat(elLiter.value) || 0;
+            const totAkhirVal = elTotAkhir.value.trim();
+            const reportText = generateReportText();
+
+            // Simpan ke array riwayat
+            const entry = {
+                id: Date.now(),
+                dateHeader: formatIndonesianDateHeader(elDate.value),
+                unit: unitCode,
+                liter: literVal,
+                full: elFull.checked,
+                time: elTime.value || '--:--',
+                location: elLocation.value.trim() || '-',
+                totAwal: elTotAwal.value.trim() || '-',
+                totAkhir: totAkhirVal || '-',
+                fullText: reportText
+            };
+
+            historyData.unshift(entry);
+            saveHistoryStorage();
+            renderHistory();
+
+            // Estafet Totalisator Akhir menjadi Totalisator Awal berikutnya
+            if (totAkhirVal !== '') {
+                elTotAwal.value = totAkhirVal;
+            }
+
+            // Reset field khusus unit berikutnya
+            elUnit.value = '';
+            elHm.value = '';
+            elHmPrev.value = '';
+            elTotalHm.value = '';
+            elLiter.value = '';
+            elTotAkhir.value = '';
+            manualTotAkhirOverride = false;
+            document.getElementById('hm-auto-badge').classList.add('hidden');
+
+            // Update jam ke waktu sekarang otomatis untuk unit berikutnya
+            const now = new Date();
+            elTime.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            saveSettingsState();
+            updatePreview();
+            elUnit.focus();
+
+            showToast(`Tersimpan (${unitCode})! Totalisator awal siap untuk unit berikutnya.`);
+        }
+
+        /**
+         * RESET FORM UNIT SAAT INI
+         */
+        function resetUnitFields(notify = false) {
+            elUnit.value = '';
+            elHm.value = '';
+            elHmPrev.value = '';
+            elTotalHm.value = '';
+            elLiter.value = '';
+            elTotAkhir.value = '';
+            manualTotAkhirOverride = false;
+            document.getElementById('hm-auto-badge').classList.add('hidden');
+            updatePreview();
+            if (notify) {
+                showToast('Input unit & volume telah dikosongkan');
+            }
+        }
+
+        /**
+         * MANAJEMEN RIWAYAT PENGISIAN (HISTORY LOG)
+         */
+        function saveHistoryStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyData));
+            } catch (e) {
+                console.error('Gagal menyimpan riwayat:', e);
+            }
+        }
+
+        function renderHistory() {
+            const listEl = document.getElementById('history-list');
+            const totalLiterEl = document.getElementById('history-total-liter');
+            const countEl = document.getElementById('history-count');
+            const clearBtn = document.getElementById('btn-clear-history');
+
+            // Hitung total liter akumulasi
+            const totalLiter = historyData.reduce((acc, item) => acc + (Number(item.liter) || 0), 0);
+            totalLiterEl.textContent = Math.round(totalLiter * 100) / 100;
+            countEl.textContent = historyData.length;
+
+            if (historyData.length === 0) {
+                clearBtn.classList.add('hidden');
+                listEl.innerHTML = `
+                    <div class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-800 text-slate-500 text-xs">
+                        Belum ada pengisian tersimpan.<br>Tekan <span class="text-slate-300 font-medium">"Simpan & Tambah Unit Berikutnya"</span> untuk mencatat riwayat.
+                    </div>
+                `;
+                return;
+            }
+
+            clearBtn.classList.remove('hidden');
+            listEl.innerHTML = historyData.map(item => `
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 hover:border-slate-700 transition">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm text-white">${escapeHtml(item.unit)}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-xs font-semibold">
+                                ${item.liter} L ${item.full ? '(full)' : ''}
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-mono">${escapeHtml(item.time)}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 font-mono mt-1 truncate">
+                            Tot: ${escapeHtml(item.totAwal)} → <span class="text-slate-200">${escapeHtml(item.totAkhir)}</span> • ${escapeHtml(item.location)}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="copyHistoryItem(${item.id})" title="Salin Laporan Ini" class="p-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 transition">
+                            <i class="fa-regular fa-copy text-xs"></i>
+                        </button>
+                        <button type="button" onclick="waHistoryItem(${item.id})" title="Kirim ke WhatsApp" class="p-2 rounded-lg bg-slate-800 hover:bg-emerald-600 text-emerald-400 hover:text-white transition">
+                            <i class="fa-brands fa-whatsapp text-xs"></i>
+                        </button>
+                        <button type="button" onclick="deleteHistoryItem(${item.id})" title="Hapus Item" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white transition">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function copyHistoryItem(id) {
+            const found = historyData.find(x => x.id === id);
+            if (found) copyReportText(found.fullText);
+        }
+
+        function waHistoryItem(id) {
+            const found = historyData.find(x => x.id === id);
+            if (found) sendToWhatsApp(found.fullText);
+        }
+
+        function deleteHistoryItem(id) {
+            historyData = historyData.filter(x => x.id !== id);
+            saveHistoryStorage();
+            renderHistory();
+            showToast('Item riwayat dihapus');
+        }
+
+        function clearAllHistory() {
+            historyData = [];
+            saveHistoryStorage();
+            renderHistory();
+            showToast('Semua riwayat pengisian telah dibersihkan');
+        }
+
+        /**
+         * TOAST NOTIFICATION HELPER
+         */
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            msgEl.textContent = message;
+
+            toast.classList.remove('-translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('-translate-y-24', 'opacity-0');
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
